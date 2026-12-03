@@ -15,12 +15,15 @@ package servicio;
 
 import dao.EmpleadoDAO;
 import dao.DepartamentoDAO;
+import dao.AsignacionDAO;
 
 import modelo.Empleado;
 import modelo.EmpleadoPermanente;
 import modelo.EmpleadoPorHora;
 import modelo.EmpleadoPorComision;
 import modelo.Departamento;
+import modelo.Proyecto;
+import modelo.Asignacion;
 
 import excepciones.DatosInvalidosException;
 import excepciones.ReglaNegocioException;
@@ -35,76 +38,72 @@ public class EmpleadoServicioSQLite {
 
     private EmpleadoDAO empleadoDAO;
     private DepartamentoDAO departamentoDAO;
+    private AsignacionDAO asignacionDAO;
 
     public EmpleadoServicioSQLite() {
         empleadoDAO = new EmpleadoDAO();
         departamentoDAO = new DepartamentoDAO();
+        asignacionDAO = new AsignacionDAO();
     }
 
     // =========================================================
     // REGISTRAR EMPLEADO CON TRANSACCIÓN
     // =========================================================
     public void registrarEmpleado(Empleado empleado)
-            throws DatosInvalidosException,
-                   ReglaNegocioException {
+            throws DatosInvalidosException, ReglaNegocioException {
+        registrarEmpleado(empleado, null, 0);
+    }
+
+    // Registra empleado y, si se seleccionó proyecto, su primera asignación
+    // dentro de una única transacción SQLite. Proyecto null = sin asignación.
+    public void registrarEmpleado(Empleado empleado, Proyecto proyecto, double horasSemanales)
+            throws DatosInvalidosException, ReglaNegocioException {
 
         validarEmpleado(empleado);
+        if (proyecto != null) {
+            if (proyecto.getId() <= 0) {
+                throw new DatosInvalidosException("Selecciona un proyecto válido.");
+            }
+            if (!Double.isFinite(horasSemanales) || horasSemanales <= 0 || horasSemanales > 40) {
+                throw new DatosInvalidosException("Las horas semanales deben ser mayores que cero y no superar 40.");
+            }
+        }
 
         try (Connection conexion = ConexionSQLite.conectar()) {
-
             conexion.setAutoCommit(false);
-
             try {
+                validarPresupuestoDepartamento(conexion, empleado, 0);
 
-                // Validar presupuesto usando la conexión transaccional
-                validarPresupuestoDepartamento(
-                        conexion,
-                        empleado,
-                        0);
-
-                // Insertar usando la misma conexión
-                boolean registrado =
-                        empleadoDAO.insertar(conexion, empleado);
-
-                if (!registrado) {
-                    throw new SQLException(
-                            "No se pudo insertar el empleado.");
+                if (!empleadoDAO.insertar(conexion, empleado)) {
+                    throw new SQLException("No se pudo insertar el empleado.");
                 }
 
-                // Confirmar la transacción
-                conexion.commit();
+                if (proyecto != null) {
+                    Asignacion primeraAsignacion = new Asignacion(
+                            0, empleado, proyecto, horasSemanales);
+                    asignacionDAO.insertar(conexion, primeraAsignacion);
+                }
 
-                System.out.println(
-                        "Empleado registrado. Transacción confirmada.");
+                conexion.commit();
+                System.out.println("Empleado y asignación registrados. Transacción confirmada.");
 
             } catch (ReglaNegocioException | SQLException e) {
-
                 try {
                     conexion.rollback();
-
-                    System.out.println(
-                            "Transacción revertida (ROLLBACK).");
-
+                    System.out.println("Transacción revertida (ROLLBACK).");
                 } catch (SQLException rollbackEx) {
-
                     e.addSuppressed(rollbackEx);
                 }
-
                 if (e instanceof ReglaNegocioException) {
                     throw (ReglaNegocioException) e;
                 }
-
                 throw new ReglaNegocioException(
-                        "Error al registrar empleado. "
-                        + "La transacción fue revertida: "
-                        + e.getMessage());
+                        "No se pudo registrar el empleado y su asignación. "
+                        + "La transacción fue revertida: " + e.getMessage());
             }
-
         } catch (SQLException e) {
-
             throw new ReglaNegocioException(
-                    "Error de conexión o transacción SQLite: "
-                    + e.getMessage());
+                    "Error de conexión o transacción SQLite: " + e.getMessage());
         }
     }
 
@@ -191,7 +190,7 @@ public class EmpleadoServicioSQLite {
 
         Departamento departamento =
                 departamentoDAO.buscarPorId(
-                        empleado.getDepartamento().getId());
+                        conexion, empleado.getDepartamento().getId());
 
         if (departamento == null) {
             throw new ReglaNegocioException(

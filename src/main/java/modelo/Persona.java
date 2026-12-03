@@ -1,14 +1,9 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
 
 /**
- *
- * @author liz
+ * Clase base para las personas del sistema.
+ * Mantiene sus atributos encapsulados y normaliza los textos recibidos.
  */
-
 public abstract class Persona implements Identificable<Integer> {
 
     private int id;
@@ -20,10 +15,10 @@ public abstract class Persona implements Identificable<Integer> {
     }
 
     public Persona(int id, String nombre, String apellido, String identidad) {
-        this.id = id;
-        this.nombre = nombre;
-        this.apellido = apellido;
-        this.identidad = identidad;
+        setId(id);
+        setNombre(nombre);
+        setApellido(apellido);
+        setIdentidad(identidad);
     }
 
     @Override
@@ -32,6 +27,9 @@ public abstract class Persona implements Identificable<Integer> {
     }
 
     public void setId(int id) {
+        if (id < 0) {
+            throw new IllegalArgumentException("El ID no puede ser negativo.");
+        }
         this.id = id;
     }
 
@@ -40,7 +38,7 @@ public abstract class Persona implements Identificable<Integer> {
     }
 
     public void setNombre(String nombre) {
-        this.nombre = nombre;
+        this.nombre = normalizarTexto(nombre);
     }
 
     public String getApellido() {
@@ -48,7 +46,7 @@ public abstract class Persona implements Identificable<Integer> {
     }
 
     public void setApellido(String apellido) {
-        this.apellido = apellido;
+        this.apellido = normalizarTexto(apellido);
     }
 
     public String getIdentidad() {
@@ -56,16 +54,20 @@ public abstract class Persona implements Identificable<Integer> {
     }
 
     public void setIdentidad(String identidad) {
-        this.identidad = identidad;
+        this.identidad = normalizarTexto(identidad);
+    }
+
+    private String normalizarTexto(String valor) {
+        return valor == null ? null : valor.trim();
     }
 
     @Override
     public String toString() {
         return "Persona{"
                 + "id=" + id
-                + ", nombre='" + nombre + '\''
-                + ", apellido='" + apellido + '\''
-                + ", identidad='" + identidad + '\''
+                + ", nombre='" + nombre + "'"
+                + ", apellido='" + apellido + "'"
+                + ", identidad='" + identidad + "'"
                 + '}';
     }
 }

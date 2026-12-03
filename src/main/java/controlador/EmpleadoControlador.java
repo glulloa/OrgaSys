@@ -10,6 +10,7 @@ package controlador;
  */
 
 import modelo.Empleado;
+import modelo.Proyecto;
 import servicio.EmpleadoServicioSQLite;
 import excepciones.DatosInvalidosException;
 import excepciones.RegistroNoEncontradoException;
@@ -33,6 +34,12 @@ public class EmpleadoControlador {
             throws DatosInvalidosException,
                    ReglaNegocioException {
         servicio.registrarEmpleado(empleado);
+    }
+
+    // REGISTRAR EMPLEADO CON ASIGNACION INICIAL OPCIONAL
+    public void registrarEmpleado(Empleado empleado, Proyecto proyecto, double horasSemanales)
+            throws DatosInvalidosException, ReglaNegocioException {
+        servicio.registrarEmpleado(empleado, proyecto, horasSemanales);
     }
 
     // BUSCAR

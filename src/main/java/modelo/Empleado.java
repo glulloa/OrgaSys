@@ -1,14 +1,8 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
 
 /**
- *
- * @author liz
+ * Clase abstracta que representa a un empleado.
  */
-
 public abstract class Empleado extends Persona implements Pagable {
 
     private Pais pais;
@@ -19,10 +13,8 @@ public abstract class Empleado extends Persona implements Pagable {
     }
 
     public Empleado(int id, String nombre, String apellido, String identidad,
-                   Pais pais, Departamento departamento, Cargo cargo) {
-
+                    Pais pais, Departamento departamento, Cargo cargo) {
         super(id, nombre, apellido, identidad);
-
         this.pais = pais;
         this.departamento = departamento;
         this.cargo = cargo;
@@ -57,10 +49,10 @@ public abstract class Empleado extends Persona implements Pagable {
 
     @Override
     public String toString() {
-        return "Empleado{" +
-                "pais=" + pais +
-                ", departamento=" + departamento +
-                ", cargo=" + cargo +
-                '}';
+        return "Empleado{"
+                + "pais=" + pais
+                + ", departamento=" + departamento
+                + ", cargo=" + cargo
+                + '}';
     }
 }

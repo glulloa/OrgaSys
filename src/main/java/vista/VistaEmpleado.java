@@ -12,6 +12,7 @@ package vista;
 import dao.PaisDAO;
 import dao.DepartamentoDAO;
 import dao.CargoDAO;
+import dao.ProyectoDAO;
 import modelo.*;
 import controlador.EmpleadoControlador;
 import controlador.PlanillaAPIControlador;
@@ -32,10 +33,13 @@ public class VistaEmpleado extends JInternalFrame {
     private final PaisDAO paisDAO = new PaisDAO();
     private final DepartamentoDAO departamentoDAO = new DepartamentoDAO();
     private final CargoDAO cargoDAO = new CargoDAO();
+    private final ProyectoDAO proyectoDAO = new ProyectoDAO();
 
     private JComboBox<Pais> cmbPais;
     private JComboBox<Departamento> cmbDepartamento;
     private JComboBox<Cargo> cmbCargo;
+    private JComboBox<Proyecto> cmbProyecto;
+    private JTextField txtHorasSemanales;
     private JComboBox<String> cmbTipoEmpleado;
 
     private JTextField txtNombre;
@@ -90,6 +94,23 @@ public class VistaEmpleado extends JInternalFrame {
         cmbPais = new JComboBox<>();
         cmbDepartamento = new JComboBox<>();
         cmbCargo = new JComboBox<>();
+        cmbProyecto = new JComboBox<>();
+        cmbProyecto.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> lista, Object valor, int indice,
+                    boolean seleccionado, boolean enfocado) {
+                super.getListCellRendererComponent(
+                        lista, valor, indice, seleccionado, enfocado);
+                if (valor == null) {
+                    setText("Sin asignación inicial");
+                } else if (valor instanceof Proyecto) {
+                    setText(((Proyecto) valor).getNombre());
+                }
+                return this;
+            }
+        });
+        txtHorasSemanales = new JTextField("1");
 
         cmbTipoEmpleado = new JComboBox<>(new String[]{
             "Permanente",
@@ -114,6 +135,12 @@ public class VistaEmpleado extends JInternalFrame {
 
         panelFormulario.add(new JLabel("Cargo:"));
         panelFormulario.add(cmbCargo);
+
+        panelFormulario.add(new JLabel("Proyecto inicial (opcional):"));
+        panelFormulario.add(cmbProyecto);
+
+        panelFormulario.add(new JLabel("Horas semanales (si eliges proyecto):"));
+        panelFormulario.add(txtHorasSemanales);
 
         panelFormulario.add(new JLabel("Tipo de empleado:"));
         panelFormulario.add(cmbTipoEmpleado);
@@ -288,6 +315,8 @@ public class VistaEmpleado extends JInternalFrame {
             cmbPais.removeAllItems();
             cmbDepartamento.removeAllItems();
             cmbCargo.removeAllItems();
+            cmbProyecto.removeAllItems();
+            cmbProyecto.addItem(null); // Permite registrar sin asignación inicial.
 
             List<Pais> paises = paisDAO.listarTodos();
 
@@ -306,6 +335,10 @@ public class VistaEmpleado extends JInternalFrame {
 
             for (Cargo cargo : cargos) {
                 cmbCargo.addItem(cargo);
+            }
+
+            for (Proyecto proyecto : proyectoDAO.listarTodos()) {
+                cmbProyecto.addItem(proyecto);
             }
 
         } catch (Exception e) {
@@ -408,7 +441,12 @@ public class VistaEmpleado extends JInternalFrame {
 
             Empleado empleado = construirEmpleado();
 
-            controlador.registrarEmpleado(empleado);
+            Proyecto proyectoInicial = (Proyecto) cmbProyecto.getSelectedItem();
+            double horasSemanales = 0;
+            if (proyectoInicial != null) {
+                horasSemanales = Double.parseDouble(txtHorasSemanales.getText().trim());
+            }
+            controlador.registrarEmpleado(empleado, proyectoInicial, horasSemanales);
 
             JOptionPane.showMessageDialog(
                     this,
@@ -949,6 +987,8 @@ private void mostrarPlanillaPorDepartamento() {
         txtNombre.setText("");
         txtApellido.setText("");
         txtIdentidad.setText("");
+        if (cmbProyecto != null) cmbProyecto.setSelectedIndex(0);
+        if (txtHorasSemanales != null) txtHorasSemanales.setText("1");
 
         cmbTipoEmpleado.setSelectedIndex(0);
 

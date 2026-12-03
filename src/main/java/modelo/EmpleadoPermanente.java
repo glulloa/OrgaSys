@@ -1,14 +1,8 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package modelo;
 
 /**
- *
- * @author liz
+ * Empleado con salario mensual fijo.
  */
-
 public class EmpleadoPermanente extends Empleado {
 
     private double salarioMensual;
@@ -17,7 +11,7 @@ public class EmpleadoPermanente extends Empleado {
     }
 
     public EmpleadoPermanente(double salarioMensual) {
-        this.salarioMensual = salarioMensual;
+        setSalarioMensual(salarioMensual);
     }
 
     public double getSalarioMensual() {
@@ -25,22 +19,29 @@ public class EmpleadoPermanente extends Empleado {
     }
 
     public void setSalarioMensual(double salarioMensual) {
+        validarValorNoNegativo(salarioMensual, "salario mensual");
         this.salarioMensual = salarioMensual;
+    }
+
+    private void validarValorNoNegativo(double valor, String campo) {
+        if (!Double.isFinite(valor) || valor < 0) {
+            throw new IllegalArgumentException(
+                    "El " + campo + " debe ser un número válido y no negativo.");
+        }
     }
 
     @Override
     public double calcularSalario() {
         double ihss = salarioMensual * 0.035;
         double rap = salarioMensual * 0.015;
-
         return salarioMensual - ihss - rap;
     }
 
     @Override
     public String toString() {
-        return "EmpleadoPermanente{" +
-                "salarioMensual=" + salarioMensual +
-                ", salarioNeto=" + calcularSalario() +
-                '}';
+        return "EmpleadoPermanente{"
+                + "salarioMensual=" + salarioMensual
+                + ", salarioNeto=" + calcularSalario()
+                + '}';
     }
 }

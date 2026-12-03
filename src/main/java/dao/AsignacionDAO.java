@@ -67,6 +67,39 @@ public class AsignacionDAO {
         }
     }
 
+    // INSERTAR ASIGNACION DENTRO DE UNA TRANSACCION EXISTENTE.
+    // No abre/cierra conexion ni ejecuta commit/rollback: el servicio controla todo.
+    public boolean insertar(Connection conexion, Asignacion asignacion)
+            throws SQLException {
+        if (conexion == null) {
+            throw new SQLException("La conexión transaccional no puede ser nula.");
+        }
+        if (!validarDatosBasicos(asignacion, 0)) {
+            throw new SQLException("Los datos de la primera asignación no son válidos.");
+        }
+        if (!validarLimiteHoras(conexion, asignacion, 0)) {
+            throw new SQLException("El empleado excedería el límite de 40 horas semanales.");
+        }
+
+        String sql = "INSERT INTO Asignacion (empleadoId, proyectoId, horasSemanales) VALUES (?, ?, ?)";
+        try (PreparedStatement pstmt = conexion.prepareStatement(sql)) {
+            pstmt.setInt(1, asignacion.getEmpleado().getId());
+            pstmt.setInt(2, asignacion.getProyecto().getId());
+            pstmt.setDouble(3, asignacion.getHorasSemanales());
+            if (pstmt.executeUpdate() == 0) {
+                throw new SQLException("No se insertó la primera asignación.");
+            }
+        }
+
+        try (PreparedStatement pstmtID = conexion.prepareStatement("SELECT last_insert_rowid()");
+             ResultSet rsID = pstmtID.executeQuery()) {
+            if (rsID.next()) {
+                asignacion.setId(rsID.getInt(1));
+            }
+        }
+        return true;
+    }
+
     // BUSCAR ASIGNACION POR ID
     public Asignacion buscarPorId(int id) {
         if (id <= 0) {
